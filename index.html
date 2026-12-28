@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>State-First Focus</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ccircle cx=%2250%22 cy=%2250%22 r=%2240%22 fill=%22%2338bdf8%22/%3E%3C/svg%3E" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <noscript>
+    <p class="banner">State-First Focus needs JavaScript enabled to run.</p>
+  </noscript>
+
+  <div id="error-banner" class="banner banner-error hidden" role="alert">
+    <span id="error-text">Something went wrong.</span>
+    <button id="btn-error-dismiss" class="btn-link" type="button">Dismiss</button>
+  </div>
+
+  <main class="app-shell">
+    <header class="app-header">
+      <div class="title-row">
+        <h1>State-First Focus</h1>
+        <button id="btn-open-guide" class="btn-guide" type="button" aria-label="How to use this app">
+          <span class="help-icon" aria-hidden="true">?</span>
+          <span>How to use</span>
+        </button>
+      </div>
+      <nav class="nav-tabs" aria-label="Primary navigation">
+        <button id="tab-ritual" class="tab active" type="button">Focus</button>
+        <button id="tab-practice" class="tab" type="button">Practice</button>
+        <button id="tab-learn" class="tab" type="button">Learn</button>
+        <button id="tab-insights" class="tab" type="button">Insights</button>
+      </nav>
+    </header>
+
+    <!-- SCREEN 1: PRE-SESSION RITUAL -->
+    <section id="screen-checkin" class="card">
+      <div id="welcome-note" class="welcome hidden">
+        <strong>Welcome! New here?</strong>
+        <p>Read the short guide to see how the app works. Everything you enter stays on your device.</p>
+        <div class="welcome-actions">
+          <button id="btn-welcome-guide" class="btn-primary" type="button">Read the guide</button>
+          <button id="btn-welcome-dismiss" class="btn-ghost" type="button">Skip for now</button>
+        </div>
+      </div>
+
+      <h2>Pre-Session Ritual</h2>
+      <p class="subtitle">Check your state before you work. Match the session to your battery.</p>
+
+      <div class="control-group">
+        <div class="label-row">
+          <label for="slider-energy">Mental Energy</label>
+          <span id="val-energy" class="badge">3 / 5</span>
+        </div>
+        <input id="slider-energy" type="range" min="1" max="5" value="3" />
+        <div class="range-hints">
+          <span>Drained</span>
+          <span>Sharp</span>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="label-row">
+          <label for="slider-willpower">Willpower / Readiness</label>
+          <span id="val-willpower" class="badge">3 / 5</span>
+        </div>
+        <input id="slider-willpower" type="range" min="1" max="5" value="3" />
+        <div class="range-hints">
+          <span>High Resistance</span>
+          <span>Ready</span>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label for="input-microstep">Current Micro-Step</label>
+        <input
+          id="input-microstep"
+          type="text"
+          maxlength="120"
+          placeholder="e.g., Write unit tests for auth middleware"
+        />
+      </div>
+
+      <div id="prescription-box" class="prescription">
+        <span class="rx-label">Recommended Mode</span>
+        <strong id="rx-title">Low-Friction Sprint · 15 min</strong>
+        <p id="rx-desc">Medium energy or resistance. Shrink the task and build momentum.</p>
+      </div>
+
+      <button id="btn-start" class="btn-primary" type="button">Start Sprint (15 min)</button>
+      <button id="btn-escape-hatch" class="btn-ghost" type="button">
+        Feeling stuck? Just do 5 minutes
+      </button>
+    </section>
+
+    <!-- SCREEN 2: ACTIVE FOCUS SESSION -->
+    <section id="screen-session" class="card focus-mode hidden">
+      <span id="session-mode-label" class="rx-label">Deep Work</span>
+      <div id="timer-display" class="timer" role="timer" aria-live="off">45:00</div>
+      <p id="active-microstep" class="active-step"></p>
+
+      <button id="btn-drift" class="btn-drift" type="button">
+        Noticed my mind wandered — back to it
+        <span id="drift-count" class="badge">0</span>
+      </button>
+      <p class="hint">Every time you notice and return, that's one rep of concentration.</p>
+
+      <div class="session-controls">
+        <button id="btn-pause" class="btn-secondary" type="button">Pause</button>
+        <button id="btn-end-early" class="btn-ghost danger" type="button">End Early</button>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: POST-SESSION RITUAL -->
+    <section id="screen-postcheck" class="card hidden">
+      <h2>Session Complete</h2>
+      <p class="subtitle">Rate how well you stayed with your micro-step.</p>
+      <p id="postcheck-drifts" class="insight-note hidden"></p>
+
+      <div class="control-group">
+        <label>Focus Quality</label>
+        <div id="focus-score-group" class="score-buttons" role="group" aria-label="Focus Quality">
+          <button type="button" data-score="1">1</button>
+          <button type="button" data-score="2">2</button>
+          <button type="button" data-score="3" class="selected">3</button>
+          <button type="button" data-score="4">4</button>
+          <button type="button" data-score="5">5</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label>Primary State / Distraction</label>
+        <div id="tag-group" class="tag-buttons" role="group" aria-label="Distraction tag">
+          <button type="button" data-tag="clean_flow" class="selected">Clean Flow</button>
+          <button type="button" data-tag="slack_chat">Slack / Chat</button>
+          <button type="button" data-tag="phone">Phone</button>
+          <button type="button" data-tag="fatigue">Fatigue</button>
+          <button type="button" data-tag="unclear_task">Unclear Task</button>
+          <button type="button" data-tag="mind_wandering">Mind Wandering</button>
+        </div>
+      </div>
+
+      <button id="btn-save-session" class="btn-primary" type="button">Log Session</button>
+      <button id="btn-discard-session" class="btn-ghost" type="button">Discard Session</button>
+    </section>
+
+    <!-- SCREEN 4: DAILY ANCHORS (CONCENTRATION PRACTICE) -->
+    <section id="screen-practice" class="card hidden">
+      <!-- Today's anchors -->
+      <div id="anchors-today">
+        <div class="insights-header">
+          <h2>Daily Anchors</h2>
+          <button id="btn-edit-anchors" class="btn-secondary small" type="button">Edit</button>
+        </div>
+        <p class="subtitle">
+          Five things you do every day anyway. While doing each one, keep your awareness on
+          that person or activity. When it drifts away, gently and lovingly bring it back.
+          Each return is one rep of concentration.
+        </p>
+        <p id="anchors-progress" class="insight-note"></p>
+        <ul id="anchor-list" class="session-list"></ul>
+      </div>
+
+      <!-- Edit anchors -->
+      <div id="anchors-edit" class="hidden">
+        <h2>Choose Your 5 Anchors</h2>
+        <p class="subtitle">Pick daily activities you won't skip, ideally time with people you love.</p>
+        <div id="anchor-inputs" class="anchor-inputs"></div>
+        <button id="btn-save-anchors" class="btn-primary" type="button">Save Anchors</button>
+        <button id="btn-cancel-anchors" class="btn-ghost" type="button">Cancel</button>
+      </div>
+
+      <!-- Active anchor -->
+      <div id="anchor-active" class="focus-mode hidden">
+        <span class="rx-label">Present with</span>
+        <h2 id="anchor-active-name" class="anchor-name"></h2>
+        <div id="anchor-stopwatch" class="timer small">00:00</div>
+        <p class="active-step">
+          Rest your awareness on them. When it drifts away, notice without judgment, and
+          gently, lovingly bring it back.
+        </p>
+        <button id="btn-anchor-return" class="btn-drift big" type="button">
+          Drifted — gently back
+          <span id="anchor-returns" class="badge">0</span>
+        </button>
+        <p class="hint">Tapping is optional; you can estimate afterwards. Don't let the app pull you out of the moment.</p>
+        <div class="session-controls">
+          <button id="btn-anchor-done" class="btn-primary" type="button">Done</button>
+          <button id="btn-anchor-cancel" class="btn-ghost danger" type="button">Cancel</button>
+        </div>
+      </div>
+
+      <!-- Reflect on anchor -->
+      <div id="anchor-reflect" class="hidden">
+        <h2>How present were you?</h2>
+        <p id="anchor-reflect-name" class="subtitle"></p>
+
+        <div class="control-group">
+          <label>Presence</label>
+          <div id="presence-group" class="score-buttons" role="group" aria-label="Presence">
+            <button type="button" data-score="1">1</button>
+            <button type="button" data-score="2">2</button>
+            <button type="button" data-score="3" class="selected">3</button>
+            <button type="button" data-score="4">4</button>
+            <button type="button" data-score="5">5</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label>Times you noticed and came back</label>
+          <div class="stepper">
+            <button id="btn-returns-minus" class="btn-secondary small" type="button" aria-label="Fewer">−</button>
+            <strong id="reflect-returns">0</strong>
+            <button id="btn-returns-plus" class="btn-secondary small" type="button" aria-label="More">+</button>
+          </div>
+        </div>
+
+        <p id="anchor-teaching" class="insight-note"></p>
+        <button id="btn-anchor-save" class="btn-primary" type="button">Log Anchor</button>
+      </div>
+    </section>
+
+    <!-- SCREEN 5: LEARN -->
+    <section id="screen-learn" class="card hidden">
+      <h2>How Your Mind Works</h2>
+      <p class="subtitle">Start with the basics, then explore the research.</p>
+
+      <div class="basics">
+        <span class="rx-label">Start here · 4 steps</span>
+        <p class="credit-line">
+          Concepts in this section are adapted from
+          <cite>The Power of Unwavering Focus</cite> by Dandapani.
+          <a href="#learn-credits">See credits</a>
+        </p>
+
+        <article class="basic-step">
+          <span class="step-num">1</span>
+          <div>
+            <h3 class="step-title">Why can't you focus?</h3>
+            <p>It's not because something is wrong with you. There are just two reasons:</p>
+            <ol class="reasons">
+              <li><strong>No one taught you</strong> what focus is and how to do it.</li>
+              <li><strong>You haven't practised it enough</strong> to master it.</li>
+            </ol>
+            <p class="step-takeaway">Both can be fixed: learn it here, practise it daily.</p>
+          </div>
+        </article>
+
+        <article class="basic-step">
+          <span class="step-num">2</span>
+          <div>
+            <h3 class="step-title">What is the mind?</h3>
+            <p>
+              Imagine your mind as a <strong>vast space</strong> with many different areas inside it:
+              one area is happiness, another is sadness, others are food, sex, art, study, and so on.
+            </p>
+          </div>
+        </article>
+
+        <article class="basic-step">
+          <span class="step-num">3</span>
+          <div>
+            <h3 class="step-title">What is awareness?</h3>
+            <p>
+              Awareness is like a <strong>glowing ball of light</strong> that moves through your mind.
+              When it enters the happiness area, it lights up that area and you become conscious of happiness.
+            </p>
+          </div>
+        </article>
+
+        <div class="mind-demo">
+          <p class="demo-caption">Try it: tap any area to move your awareness there.</p>
+          <div id="mind-map" class="mind-map" aria-label="Mind map demo">
+            <button type="button" class="mind-area" data-area="Happiness">Happiness</button>
+            <button type="button" class="mind-area" data-area="Sadness">Sadness</button>
+            <button type="button" class="mind-area" data-area="Food">Food</button>
+            <button type="button" class="mind-area" data-area="Sex">Sex</button>
+            <button type="button" class="mind-area" data-area="Art">Art</button>
+            <button type="button" class="mind-area" data-area="Study">Study</button>
+            <button type="button" class="mind-area" data-area="Worry">Worry</button>
+            <button type="button" class="mind-area" data-area="Family">Family</button>
+            <button type="button" class="mind-area" data-area="Memories">Memories</button>
+            <div id="awareness-ball" class="awareness-ball" aria-hidden="true"></div>
+          </div>
+          <p id="demo-status" class="demo-status" aria-live="polite">Your awareness is resting. Tap an area.</p>
+          <div class="demo-controls">
+            <button id="btn-demo-wander" class="btn-secondary small" type="button">Let it wander</button>
+            <button id="btn-demo-focus" class="btn-secondary small" type="button">Focus on Study</button>
+          </div>
+        </div>
+
+        <article class="basic-step">
+          <span class="step-num">4</span>
+          <div>
+            <h3 class="step-title">What is focus?</h3>
+            <p>
+              Focus is the ability to <strong>keep that ball of awareness on one thing</strong>
+              for a chosen period of time.
+            </p>
+          </div>
+        </article>
+
+        <div class="key-insight">
+          <span class="rx-label">The key insight</span>
+          <p>
+            <strong>You are pure awareness</strong>, travelling through different areas of the mind
+            all day long.
+          </p>
+          <p><strong>The mind doesn't move. Awareness moves.</strong></p>
+          <p>Mind and awareness are two separate things, so you can learn to steer awareness.</p>
+          <p class="credit-line">Idea from Dandapani, <cite>The Power of Unwavering Focus</cite>.</p>
+          <button id="btn-basics-practice" class="btn-primary" type="button">Practise steering it: Daily Anchors</button>
+        </div>
+      </div>
+
+      <h3 class="section-heading">Go deeper: what research says</h3>
+      <div id="lesson-list" class="lesson-list"></div>
+
+      <footer id="learn-credits" class="credits">
+        <div class="intention">
+          <span class="rx-label">Why I made this</span>
+          <p>
+            Learning how focus actually works changed my life, and I built this app to pass
+            that gift on. It's shared freely, for the public benefit, in a spirit of gratitude
+            to the teachers whose work made it possible.
+          </p>
+          <ul class="promise-list">
+            <li>Free to use, with no ads, no sign-up and nothing for sale.</li>
+            <li>Your data stays on your device. Nothing is tracked or collected.</li>
+            <li>Ideas from others are credited with respect, never claimed as my own.</li>
+          </ul>
+          <p>
+            If these ideas help you, please read <cite>The Power of Unwavering Focus</cite> and
+            support Dandapani's work directly. The book teaches far more than this app can.
+          </p>
+        </div>
+
+        <h3 class="section-heading">Credits</h3>
+        <p>
+          The "Start Here" teachings (why we struggle to focus, the mind as a vast space with
+          different areas, awareness as a glowing ball of light that moves through it, focus as
+          holding awareness on one thing, and the separation of mind and awareness) are
+          paraphrased and adapted from <cite>The Power of Unwavering Focus</cite> by Dandapani
+          (2022). The Daily Anchors practice is also inspired by its teachings.
+        </p>
+        <p>
+          This app is an independent, non-commercial project made with good intentions and
+          shared for the public benefit. It is not affiliated with,
+          sponsored by, or endorsed by Dandapani or his publisher. All rights to the book and its
+          content belong to their respective owners. For the complete teachings, please read the
+          book. If you are a rights holder and would like anything here changed or removed,
+          please
+          <a href="https://github.com/aravinth91/state-first-focus/issues" target="_blank" rel="noopener noreferrer">open an issue on GitHub</a>
+          and it will be addressed promptly.
+        </p>
+        <p>
+          Research lessons cite their sources individually. They summarize published studies and
+          are not medical or psychological advice.
+        </p>
+      </footer>
+    </section>
+
+    <!-- SCREEN 7: HOW-TO GUIDE -->
+    <section id="screen-guide" class="card hidden">
+      <h2>How to Use This App</h2>
+      <p class="subtitle">A simple guide. It takes about 3 minutes to read.</p>
+
+      <div class="guide">
+        <details class="guide-item" open>
+          <summary>What this app does</summary>
+          <p>This app helps you <strong>focus better</strong> in three ways:</p>
+          <ul>
+            <li><strong>Focus:</strong> work in short, timed sessions that match how you feel right now.</li>
+            <li><strong>Practice:</strong> train your attention during everyday moments, like talking with family.</li>
+            <li><strong>Learn:</strong> understand how your mind and attention work.</li>
+          </ul>
+          <p>It's free. No account. No sign-up. Your data stays on your device.</p>
+        </details>
+
+        <details class="guide-item">
+          <summary>Quick start: your first 5 minutes</summary>
+          <ol>
+            <li>Open the <strong>Learn</strong> tab and read <strong>Start Here</strong> (4 short steps).</li>
+            <li>Go to the <strong>Focus</strong> tab. Move the two sliders to show how you feel.</li>
+            <li>Type one small task, for example "Reply to one email".</li>
+            <li>Press the big blue <strong>Start</strong> button and work until the chime.</li>
+            <li>Rate your session. That's it. You've started!</li>
+          </ol>
+        </details>
+
+        <details class="guide-item">
+          <summary>Focus tab: step by step</summary>
+          <ol>
+            <li><strong>Mental Energy:</strong> how fresh is your brain? 1 = very tired, 5 = sharp.</li>
+            <li><strong>Willpower / Readiness:</strong> how ready are you to start? 1 = "I really don't want to", 5 = "Let's go".</li>
+            <li><strong>Micro-Step:</strong> write <em>one small, clear thing</em> to do. Small tasks are easier to start.</li>
+            <li>The app suggests a session length:
+              <ul>
+                <li><strong>Deep Work, 45 min:</strong> when energy and readiness are high.</li>
+                <li><strong>Sprint, 15 min:</strong> when you feel "okay".</li>
+                <li><strong>Reset, 5 min:</strong> when you're tired. Rest, or do a tiny start.</li>
+              </ul>
+            </li>
+            <li>Press <strong>Start</strong>. A timer appears.</li>
+            <li>If your mind wanders, tap <strong>"Noticed my mind wandered — back to it"</strong>. Each tap is one "rep". Noticing is good!</li>
+            <li>You can <strong>Pause</strong> or <strong>End Early</strong> anytime.</li>
+            <li>When the timer ends you'll hear a soft chime. Rate your focus (1–5) and choose what distracted you most. Press <strong>Log Session</strong>.</li>
+          </ol>
+          <p class="tip">💡 Feeling stuck? Press <strong>"Just do 5 minutes"</strong>. Starting is the hardest part.</p>
+          <p class="tip">💡 Closed the tab by mistake? No problem. Open the app again and your timer will still be running.</p>
+        </details>
+
+        <details class="guide-item">
+          <summary>Practice tab: Daily Anchors</summary>
+          <p>Practise focus in real life, during 5 things you already do every day.</p>
+          <ol>
+            <li>Press <strong>Edit</strong> to choose your 5 activities, for example talking with your partner, your parents or your children, brushing your teeth, or eating a meal.</li>
+            <li>Before you start one, press <strong>Begin</strong>.</li>
+            <li>Keep your awareness on that person or activity. Really listen. Really notice.</li>
+            <li>When your mind drifts away, gently and lovingly bring it back. You can tap <strong>"Drifted — gently back"</strong>, or just count in your head.</li>
+            <li>When you're finished, press <strong>Done</strong>. Rate how present you were and how many times you came back.</li>
+          </ol>
+          <p class="tip">💡 Don't let the phone pull you out of the moment. You can press Begin, put the phone away, and fill in the numbers afterwards.</p>
+        </details>
+
+        <details class="guide-item">
+          <summary>Learn tab</summary>
+          <ul>
+            <li><strong>Start Here:</strong> 4 simple steps that explain the mind, awareness and focus. Try the glowing-ball demo.</li>
+            <li><strong>Go deeper:</strong> short lessons from research. Each one has a "Try it" button.</li>
+          </ul>
+        </details>
+
+        <details class="guide-item">
+          <summary>Insights tab</summary>
+          <ul>
+            <li>See your total sessions, average focus, top distraction and your best hour of the day.</li>
+            <li><strong>Attention Reps</strong> counts every time you noticed and came back.</li>
+            <li>The more sessions you log, the more useful your insights become.</li>
+          </ul>
+        </details>
+
+        <details id="guide-data" class="guide-item highlight" open>
+          <summary>🔒 Your data stays with you</summary>
+          <p><strong>Everything you type stays on your own device.</strong> Here's exactly what that means:</p>
+
+          <h4>Where is my data?</h4>
+          <p>It is saved inside <strong>this browser on this device</strong>, in a small storage area called "local storage". It is not on any server. Not ours, not anyone's.</p>
+
+          <h4>What this app never does</h4>
+          <ul class="never-list">
+            <li>No account or sign-up</li>
+            <li>No uploading of your sessions, notes or ratings</li>
+            <li>No tracking, analytics or cookies</li>
+            <li>No ads, and no selling or sharing of data</li>
+          </ul>
+
+          <h4>Check it yourself</h4>
+          <p>You don't need to trust us. You can check:</p>
+          <ol>
+            <li><strong>Airplane mode test:</strong> after opening the app once, turn on airplane mode. The app still works fully, because it doesn't need the internet to save anything.</li>
+            <li><strong>See your data (on a computer):</strong> right-click the page → <em>Inspect</em> → <em>Application</em> tab (in Safari: <em>Storage</em>) → <em>Local Storage</em>. Everything the app saved is listed there.</li>
+            <li><strong>Watch the network:</strong> in the same tool, open the <em>Network</em> tab and use the app. You'll see that your data is never sent anywhere.</li>
+            <li><strong>Read the code:</strong> the app is open source (MIT License). Anyone can read every line on
+              <a href="https://github.com/aravinth91/state-first-focus" target="_blank" rel="noopener noreferrer">GitHub</a>.</li>
+          </ol>
+
+          <h4>You are in control</h4>
+          <p>Go to <strong>Insights → Your Data</strong> at the bottom:</p>
+          <ul>
+            <li><strong>Back up (JSON):</strong> saves a copy of all your data as a file you keep.</li>
+            <li><strong>Export CSV:</strong> open your data in Excel or Google Sheets.</li>
+            <li><strong>Restore backup:</strong> load a backup file, for example on a new phone.</li>
+            <li><strong>Delete all my data:</strong> erases everything from this device, permanently.</li>
+          </ul>
+
+          <h4>Good to know</h4>
+          <ul>
+            <li>Because data is only on this device, it <strong>does not sync</strong> between your phone and computer, or between browsers.</li>
+            <li>If you clear your browser's history and site data, or use a private / incognito window, your data may be erased. <strong>Make a backup now and then.</strong></li>
+            <li>When you open the app, your browser downloads the app's files from GitHub Pages, like any website. Your entries are never part of that.</li>
+          </ul>
+        </details>
+
+        <details class="guide-item">
+          <summary>Install it like an app (optional)</summary>
+          <ul>
+            <li><strong>iPhone (Safari):</strong> tap the Share button → <em>Add to Home Screen</em>.</li>
+            <li><strong>Android (Chrome):</strong> tap the ⋮ menu → <em>Add to Home screen</em> or <em>Install app</em>.</li>
+            <li><strong>Computer (Chrome / Edge):</strong> click the install icon in the address bar.</li>
+          </ul>
+          <p>Once installed, it opens like a normal app and works offline.</p>
+        </details>
+
+        <details class="guide-item">
+          <summary>Common questions</summary>
+          <dl class="faq">
+            <dt>Is it really free?</dt>
+            <dd>Yes. It's shared freely for the public benefit. Nothing to buy, no ads.</dd>
+            <dt>I lost my session when I closed the tab. What happened?</dt>
+            <dd>It shouldn't happen. Just open the app again and the timer continues. If the time ran out while it was closed, you'll go straight to the rating screen.</dd>
+            <dt>My mind wanders a lot. Am I doing it wrong?</dt>
+            <dd>No! Everyone's mind wanders. Each time you notice and come back is one rep. That is the training.</dd>
+            <dt>Can I use it on two devices?</dt>
+            <dd>Yes, but each device keeps its own data. To move data, use Back up on one device and Restore on the other.</dd>
+            <dt>The app looks old after an update.</dt>
+            <dd>Reload the page once. On a computer, press Ctrl+Shift+R (Windows) or Cmd+Shift+R (Mac).</dd>
+            <dt>I found a problem or have an idea.</dt>
+            <dd>Please
+              <a href="https://github.com/aravinth91/state-first-focus/issues" target="_blank" rel="noopener noreferrer">open an issue on GitHub</a>.</dd>
+          </dl>
+        </details>
+      </div>
+
+      <button id="btn-guide-start" class="btn-primary" type="button">Start my first session</button>
+    </section>
+
+    <!-- SCREEN 6: INSIGHTS DASHBOARD -->
+    <section id="screen-insights" class="card hidden">
+      <div class="insights-header">
+        <h2>Insights</h2>
+        <div class="export-actions">
+          <button id="btn-export-json" class="btn-secondary small" type="button">Export JSON</button>
+          <button id="btn-export-csv" class="btn-secondary small" type="button">Export CSV</button>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-tile">
+          <span class="stat-label">Total Sessions</span>
+          <strong id="stat-total">0</strong>
+        </div>
+        <div class="stat-tile">
+          <span class="stat-label">Avg Focus</span>
+          <strong id="stat-avg-focus">—</strong>
+        </div>
+        <div class="stat-tile">
+          <span class="stat-label">Top Tag</span>
+          <strong id="stat-top-tag">—</strong>
+        </div>
+        <div class="stat-tile">
+          <span class="stat-label">Peak Hour</span>
+          <strong id="stat-peak-hour">—</strong>
+        </div>
+        <div class="stat-tile">
+          <span class="stat-label">Anchors Today</span>
+          <strong id="stat-anchors-today">0 / 5</strong>
+        </div>
+        <div class="stat-tile">
+          <span class="stat-label">Attention Reps (all time)</span>
+          <strong id="stat-reps">0</strong>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <h3>Recent Sessions</h3>
+        <ul id="session-list" class="session-list"></ul>
+      </div>
+
+      <div class="data-panel">
+        <h3>Your Data</h3>
+        <p class="data-note">
+          🔒 Everything here is saved only in this browser, on this device. It is never uploaded.
+          <button id="btn-data-guide" class="btn-link inline" type="button">How do I know?</button>
+        </p>
+        <div class="data-actions">
+          <button id="btn-export-json-2" class="btn-secondary small" type="button">Back up (JSON)</button>
+          <button id="btn-import" class="btn-secondary small" type="button">Restore backup</button>
+          <button id="btn-delete-all" class="btn-secondary small danger-text" type="button">Delete all my data</button>
+        </div>
+        <input id="input-import" type="file" accept="application/json,.json" class="hidden" />
+      </div>
+    </section>
+  </main>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>

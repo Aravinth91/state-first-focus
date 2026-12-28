@@ -1,0 +1,9 @@
+{
+  "name": "State-First Focus",
+  "short_name": "Focus",
+  "description": "Match your work sessions to your real-time mental energy and willpower.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a"
+}
